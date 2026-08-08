@@ -1,0 +1,29 @@
+# Release binaries and archives are published as GitHub Release ASSETS.
+# They must never be committed to the tree.
+#
+# Git stores binaries as full snapshots, so every release would add its whole
+# payload to the history permanently - it can never be reclaimed by a later
+# delete. A ~4MB release committed twice a year makes a repository nobody wants
+# to clone within a few years. Release assets are also what gives you download
+# counts, and they can be replaced without rewriting history.
+#
+# Build the archives in this folder, upload them to the Release, and let these
+# rules keep them out of the commit.
+*.zip
+*.tar.gz
+*.tgz
+*.exe
+*.bin
+SHA256SUMS.txt
+SHA256-staging.txt
+
+# The unpacked staging tree used to build the archives.
+dorky-*/
+
+# The bare Linux executable (no extension, so name it explicitly).
+Dorky
+
+# OS noise
+Thumbs.db
+.DS_Store
+desktop.ini

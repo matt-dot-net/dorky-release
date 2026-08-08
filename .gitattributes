@@ -1,0 +1,20 @@
+# Normalise every text file to LF in the repository and on checkout.
+#
+# This is not cosmetic. Dorky.ini is parsed with strcmp/strstr and does NOT
+# strip carriage returns, so a CRLF copy on Linux fails to match the
+# "[Hash Table Section]" header and the engine silently falls back to a 16MB
+# hash and 8MB pawn table. A CRLF path in the tablebase settings breaks the
+# same way. Anything shipped inside a release archive must be LF.
+#
+# eol=lf overrides a contributor's core.autocrlf=true, which is what produced
+# a CRLF licence file in the 5.0 Linux tarball.
+* text=auto eol=lf
+
+# Never let these be line-ending converted.
+*.zip    binary
+*.gz     binary
+*.tar.gz binary
+*.exe    binary
+*.bin    binary
+*.png    binary
+*.jpg    binary

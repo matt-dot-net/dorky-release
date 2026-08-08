@@ -1,0 +1,57 @@
+Dorky Chess Engine
+Copyright (c) Matthew McKnight. All rights reserved.
+
+
+FREEWARE LICENCE
+
+Dorky is free software in the sense of price, not of source. The source code
+is not public and is not licensed for use, copying, or distribution.
+
+
+YOU MAY
+
+  * Download, install and use Dorky at no cost, for any purpose, including
+    private play, analysis, tournament play, and rating-list testing.
+
+  * Redistribute the UNMODIFIED release package, in whole, free of charge -
+    including on rating lists, engine collections, and chess GUI bundles.
+    Please keep this licence and the accompanying README with it.
+
+  * Publish results, games, analysis and reviews produced with Dorky,
+    without restriction or attribution requirements beyond naming the
+    engine and its version.
+
+
+YOU MAY NOT
+
+  * Modify, adapt, translate, patch or repackage the software, or
+    distribute any copy that has been altered in any way.
+
+  * Disassemble, decompile, or otherwise attempt to derive the source
+    code or internal algorithms.
+
+  * Sell the software, charge a fee for it, or include it in a product
+    that is sold, without prior written permission.
+
+
+NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+THIRD-PARTY COMPONENTS
+
+Dorky includes the Fathom Syzygy tablebase probing library, which is
+distributed under the MIT Licence and is Copyright (c) 2013-2018 Ronald de
+Man, Copyright (c) 2015 basil00, with modifications Copyright (c) 2016-2024
+by Jon Dart. The full MIT licence text ships with every release package as
+LICENSE-fathom.txt, and that licence - not this one - governs that
+component.
+
+The Nalimov endgame tablebase decoder is the work of Eugene Nalimov and is
+used with his permission.
