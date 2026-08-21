@@ -1,4 +1,4 @@
-# Dorky 5.0
+# Dorky 5.1
 
 A chess engine by Matthew McKnight. Dorky speaks both **UCI** and
 **WinBoard/XBoard (CECP)**, so it installs into essentially any modern chess GUI.
@@ -7,7 +7,8 @@ Dorky is a bitboard engine with a parallel PVS/alpha-beta search, a full
 positional evaluation, opening-book support, and **Syzygy** and Nalimov endgame
 tablebases.
 
-**New in 5.0:** native UCI protocol support and Syzygy WDL/DTZ tablebase probing.
+**New in 5.1:** a full tapered middlegame/endgame evaluation, singular extensions,
+and BMI2 `PEXT` sliding-piece attacks. About **+105 Elo** stronger than 5.0.
 See [CHANGELOG.md](CHANGELOG.md) for the full list.
 
 ---
@@ -19,11 +20,12 @@ Get the latest build from the
 
 | Platform | Asset |
 | --- | --- |
-| Windows x64 | `dorky-5.0-win-x64.zip` |
-| Linux x64 | `dorky-5.0-linux-x64.tar.gz` |
+| Windows x64 | `dorky-5.1-win-x64.zip` |
+| Linux x64 | `dorky-5.1-linux-x64.tar.gz` |
 
-Each archive unpacks to a single `dorky-5.0/` folder containing the engine, its
-configuration file, an opening book, and this documentation.
+Each archive unpacks to a single `dorky-5.1/` folder containing the engine, its
+configuration file, and this documentation. The Windows archive also includes an
+opening book; the Linux one does not — see [Opening book](#opening-book).
 
 ### Verifying your download
 
@@ -36,7 +38,7 @@ sha256sum -c SHA256SUMS.txt
 On Windows:
 
 ```powershell
-Get-FileHash dorky-5.0-win-x64.zip -Algorithm SHA256
+Get-FileHash dorky-5.1-win-x64.zip -Algorithm SHA256
 ```
 
 Compare the result against the matching line in `SHA256SUMS.txt`. If it does not
@@ -46,7 +48,17 @@ match, do not use the file — download it again from the Releases page.
 
 ## Requirements
 
-- 64-bit x86 processor with **POPCNT** (Intel Core i-series 2008+, AMD Phenom II+).
+- 64-bit x86 processor with **BMI2** — Intel **Haswell (2013)** or newer, AMD
+  **Excavator (2015)** or newer, including all Ryzen/Zen parts.
+
+> **This is a higher bar than 5.0**, which needed only POPCNT. Dorky 5.1 uses the
+> `PEXT` instruction for sliding-piece attacks and has no runtime fallback, so on a
+> pre-Haswell Intel or pre-Excavator AMD chip it will fail immediately with an
+> illegal-instruction crash. If 5.0 ran and 5.1 does not, this is why. On Linux,
+> check with `grep -o bmi2 /proc/cpuinfo | head -1`; on Windows, `coreinfo -f`
+> lists BMI2. AMD Zen 1 and Zen 2 have the instruction but implement it in
+> microcode, where it is slower than the software path — those parts run correctly
+> but do not gain from it.
 
 **Windows x64** — nothing to install. The build is statically linked and depends
 only on `KERNEL32.dll`, so there is no Visual C++ Redistributable to chase down.
@@ -67,15 +79,15 @@ engine reads `Dorky.ini` and `book.bin` from **its own folder**.
 
 ### Windows
 
-1. Unzip somewhere permanent, e.g. `C:\Engines\Dorky-5.0\`.
+1. Unzip somewhere permanent, e.g. `C:\Engines\Dorky-5.1\`.
 2. In your GUI, add a new engine and point it at `Dorky.exe`.
 3. Choose **UCI** or **WinBoard/XBoard** — both work. UCI is recommended.
 
 ### Linux
 
 ```sh
-tar xzf dorky-5.0-linux-x64.tar.gz
-cd dorky-5.0
+tar xzf dorky-5.1-linux-x64.tar.gz
+cd dorky-5.1
 chmod +x Dorky
 ./Dorky
 ```
@@ -95,7 +107,7 @@ you launch it by hand you get a prompt — type `help` for the command list, or
 | --- | --- |
 | `Dorky.exe` / `Dorky` | The engine |
 | `Dorky.ini` | Startup configuration — threads, table sizes, tablebase paths |
-| `book.bin` | Opening book |
+| `book.bin` | Opening book — **Windows archive only** |
 | `README.md` | This file |
 | `LICENSE-fathom.txt` | MIT licence for the vendored Fathom Syzygy prober |
 
@@ -133,7 +145,7 @@ tablebases.
 | `Pawn Hash` | spin, MB | 64 | Pawn-evaluation table, 1–4096. Also rounds down. |
 | `Threads` | spin | 1 | Search threads, 1–256. **Raise this for multi-core play** — it is not auto-detected. |
 | `Ponder` | check | false | Pondering is driven by the GUI's `go ponder`. |
-| `OwnBook` | check | **true** | Use `book.bin`. Turn it **off** when testing with a fixed opening suite. |
+| `OwnBook` | check | **true** if a book loaded, else `false` | Use `book.bin`. Turn it **off** when testing with a fixed opening suite. Defaults to `false` on Linux, which ships no book. |
 | `Show Hashfull` | check | false | Report transposition-table occupancy as `info hashfull` (per mille). Off by default; enable it only if your GUI displays it. |
 | `Clear Hash` | button | — | Empty the transposition table. |
 | `NalimovPath` | string | empty | Nalimov tablebase folder. |
@@ -179,14 +191,26 @@ counter rather than for mating.
 
 ## Opening book
 
-`book.bin` ships with the engine and is used automatically. Turn it off with the
-UCI `OwnBook` option if you want the engine to play from move one — which is what
-you usually want when testing with a fixed opening suite.
+`book.bin` ships **with the Windows build only** and is used automatically when
+present. Turn it off with the UCI `OwnBook` option if you want the engine to play
+from move one — which is what you usually want when testing with a fixed opening
+suite.
+
+**The Linux archive ships no book.** Dorky simply plays from move one; there is no
+error and nothing to configure. Most GUIs supply their own opening book, which
+works normally on both platforms. See *Creating your own book* below for the
+current limitation.
 
 At startup the engine prints which version built the book, e.g.
-`Book created by Version: 5.0`. If that does not match the engine you are
+`Book created by Version: 5.1`. If that does not match the engine you are
 running, it also prints a warning; the book still loads, but books created by
 versions before 4.0 are not compatible.
+
+**A `book.bin` is not portable between Windows and Linux.** The book's footer
+stores its cluster length in a C `long`, which is 4 bytes on Windows and 8 on
+Linux, so each platform rejects the other's book with `Opening book has invalid
+metadata alignment` and starts with no book at all. Do not copy a book between
+the two.
 
 ### Inspecting the book
 
@@ -221,6 +245,11 @@ book moves:  e4(1.001000) d4(1.000716) Nf3(1.000192) c4(1.000146) ...
 ```text
 book create <path-to-file.pgn>
 ```
+
+> **Windows only in 5.1.** Book creation does not currently work on the Linux
+> build, which is why the Linux archive ships without a book. A book built on
+> Windows cannot be copied over to fix it — see the portability note above. This
+> is a known bug and is not fixed in this release.
 
 This replaces `book.bin` in the engine's folder, so **keep a copy of the shipped
 book first** if you want it back. Progress prints one dot per 10,000 moves.
