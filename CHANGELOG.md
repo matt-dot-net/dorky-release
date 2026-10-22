@@ -2,6 +2,80 @@
 
 All notable changes to released versions of Dorky.
 
+## 5.2
+
+**About +150 Elo stronger than 5.1** in self-play — measured directly on the 5.2
+engine against tagged `v5.1` over 1,564 games at 2'+1", 12'+8" and 40 moves in 4
+minutes, one core, matched UCI, `UHO_4060_v4.epd` openings, 256 MB hash / 64 MB
+pawn hash. 5.1 was an evaluation release; 5.2 is a search and time-management
+release.
+
+### Added
+
+- **Late move pruning**, with a new late-move-reduction scheme — Dorky had no
+  move-count pruning at all. The largest single search gain on record.
+- **SEE pruning** of captures and quiet moves, **futility pruning**, and
+  **ProbCut**.
+- **A complete history system** — butterfly, capture and continuation history
+  feeding move ordering, reductions, pruning and the quiet SEE threshold, with
+  killers scored alongside them. Reverse futility pruning and an "improving"
+  signal arrived with it.
+- **Stability stop with a savings bank.** When the best move has held for four
+  completed iterations, Dorky stops early and banks the unused time for the next
+  move that needs it.
+- **Obvious moves are played fast** — when no alternative comes within four pawns
+  after a quick verification search, the move is played at once.
+- **Iteration prediction** — Dorky no longer starts an iteration it cannot
+  finish.
+- **Drawish material signatures are scaled toward a draw** (a 5.1 known
+  limitation).
+
+### Changed
+
+- **The full increment is spent** at long time controls; Dorky used to end games
+  holding half its clock.
+- **About 7% less time to the same depth**, from node-identical speed work in
+  move generation, attack generation and the pawn-hash prefetch.
+- **Razoring is off** — measured alone, it was not earning its place.
+- The Stonewall king-safety term is removed; tuning had already set it to zero.
+
+### Fixed
+
+- **Syzygy tablebases now work.** Every earlier release integrated them wrongly:
+  probes were limited to positions just after a capture or promotion, winning
+  scores carried no distance, and the root ranking was discarded. In the
+  position that exposed it, 5-man conversions went from 24 plies given away to 2.
+- **Root-move races in the parallel search.**
+- **A ponder miss no longer throws away the banked time.**
+- Mate scores no longer outlive the fifty-move counter through the transposition
+  table; root move ordering is no longer disabled in drawn or cursed tablebase
+  positions; the root aspiration window no longer widens step by step through
+  tablebase scores.
+- Quiescence search handles being entered in check, and its delta pruning no
+  longer applies when the side to move has a pawn on the seventh rank.
+- The final UCI line with tablebases no longer reports a stale bound.
+- The panic floor below 3 seconds no longer discards the increment.
+- The console no longer stalls a running search while a command is half typed.
+- FENs printed with White to move no longer show the move number one too low.
+
+### Known limitations
+
+- `Dorky.ini` still has no comment syntax — a `#` or `;` does not disable a line.
+  Delete the line instead.
+- **The Linux archive ships no opening book, and `book create` does not work on
+  the Linux build.** A `book.bin` is not portable between the two platforms. Linux
+  users can use their GUI's book instead.
+- **6-man endings with 5-man tables convert slowly** — outside the tables'
+  coverage the engine can prefer a slower winning plan.
+- **At repeating time controls** (such as 40 moves in 15 minutes) the first moves
+  of each session get less time than 5.1 gave them, and some time reaches the
+  control unspent; it carries into the next session.
+- The Linux build requires glibc 2.38 or newer.
+- Book learning is disabled under UCI, because the protocol never reports a
+  game result.
+
+---
+
 ## 5.1
 
 **About +105 Elo stronger than 5.0** — measured directly on the shipping binary

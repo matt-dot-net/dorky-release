@@ -1,4 +1,4 @@
-# Dorky 5.1
+# Dorky 5.2
 
 A chess engine by Matthew McKnight. Dorky speaks both **UCI** and
 **WinBoard/XBoard (CECP)**, so it installs into essentially any modern chess GUI.
@@ -7,8 +7,10 @@ Dorky is a bitboard engine with a parallel PVS/alpha-beta search, a full
 positional evaluation, opening-book support, and **Syzygy** and Nalimov endgame
 tablebases.
 
-**New in 5.1:** a full tapered middlegame/endgame evaluation, singular extensions,
-and BMI2 `PEXT` sliding-piece attacks. About **+105 Elo** stronger than 5.0.
+**New in 5.2:** late move pruning, SEE pruning and a complete history system in
+the search; time management that moves time from settled moves to hard ones; and
+Syzygy tablebase support that works. About **+150 Elo** stronger than 5.1 in
+self-play.
 See [CHANGELOG.md](CHANGELOG.md) for the full list.
 
 ---
@@ -20,10 +22,10 @@ Get the latest build from the
 
 | Platform | Asset |
 | --- | --- |
-| Windows x64 | `dorky-5.1-win-x64.zip` |
-| Linux x64 | `dorky-5.1-linux-x64.tar.gz` |
+| Windows x64 | `dorky-5.2-win-x64.zip` |
+| Linux x64 | `dorky-5.2-linux-x64.tar.gz` |
 
-Each archive unpacks to a single `dorky-5.1/` folder containing the engine, its
+Each archive unpacks to a single `dorky-5.2/` folder containing the engine, its
 configuration file, and this documentation. The Windows archive also includes an
 opening book; the Linux one does not — see [Opening book](#opening-book).
 
@@ -38,7 +40,7 @@ sha256sum -c SHA256SUMS.txt
 On Windows:
 
 ```powershell
-Get-FileHash dorky-5.1-win-x64.zip -Algorithm SHA256
+Get-FileHash dorky-5.2-win-x64.zip -Algorithm SHA256
 ```
 
 Compare the result against the matching line in `SHA256SUMS.txt`. If it does not
@@ -51,10 +53,10 @@ match, do not use the file — download it again from the Releases page.
 - 64-bit x86 processor with **BMI2** — Intel **Haswell (2013)** or newer, AMD
   **Excavator (2015)** or newer, including all Ryzen/Zen parts.
 
-> **This is a higher bar than 5.0**, which needed only POPCNT. Dorky 5.1 uses the
+> **This is a higher bar than 5.0**, which needed only POPCNT. Since 5.1 Dorky uses the
 > `PEXT` instruction for sliding-piece attacks and has no runtime fallback, so on a
 > pre-Haswell Intel or pre-Excavator AMD chip it will fail immediately with an
-> illegal-instruction crash. If 5.0 ran and 5.1 does not, this is why. On Linux,
+> illegal-instruction crash. If 5.0 ran and 5.1 or 5.2 does not, this is why. On Linux,
 > check with `grep -o bmi2 /proc/cpuinfo | head -1`; on Windows, `coreinfo -f`
 > lists BMI2. AMD Zen 1 and Zen 2 have the instruction but implement it in
 > microcode, where it is slower than the software path — those parts run correctly
@@ -79,15 +81,15 @@ engine reads `Dorky.ini` and `book.bin` from **its own folder**.
 
 ### Windows
 
-1. Unzip somewhere permanent, e.g. `C:\Engines\Dorky-5.1\`.
+1. Unzip somewhere permanent, e.g. `C:\Engines\Dorky-5.2\`.
 2. In your GUI, add a new engine and point it at `Dorky.exe`.
 3. Choose **UCI** or **WinBoard/XBoard** — both work. UCI is recommended.
 
 ### Linux
 
 ```sh
-tar xzf dorky-5.1-linux-x64.tar.gz
-cd dorky-5.1
+tar xzf dorky-5.2-linux-x64.tar.gz
+cd dorky-5.2
 chmod +x Dorky
 ./Dorky
 ```
@@ -122,8 +124,7 @@ Three things about this file are worth knowing before you edit it.
 
 **1. It does not support comments.** Every line is scanned for settings. Putting
 `#` or `;` in front of a line does **not** disable it — the setting still
-applies. To turn something off, delete the whole line. (This is fixed in the
-next release.)
+applies. To turn something off, delete the whole line.
 
 **2. Sizes round *down* to a power of two.** Setting `transposition_table=200`
 gives you 128MB, not 200MB. Use 16, 32, 64, 128, 256, 512, 1024 and so on.
@@ -181,11 +182,13 @@ Nalimov DTM tables are still supported alongside. When both are configured
 Syzygy is probed first, and Nalimov is used where Syzygy has no table or the
 probe is not eligible. Configuration order does not matter.
 
-At the root Dorky uses DTZ for its fifty-move-rule-correct verdict, but **not**
-to pick moves: it keeps the moves that preserve the tablebase result and lets
-the ordinary search choose among them. This follows Fathom's own recommendation,
-since minimising distance-to-zeroing optimises for resetting the fifty-move
-counter rather than for mating.
+At the root Dorky orders the moves by Fathom's tablebase rank, which accounts for
+the fifty-move rule, and inside the tables it scores a proven win by its
+distance, so the search prefers the faster conversion. It does **not** simply
+play the minimum-DTZ move: it keeps the moves that preserve the tablebase result
+and lets the ordinary search choose among them. This follows Fathom's own
+recommendation, since minimising distance-to-zeroing optimises for resetting the
+fifty-move counter rather than for mating.
 
 ---
 
@@ -202,7 +205,7 @@ works normally on both platforms. See *Creating your own book* below for the
 current limitation.
 
 At startup the engine prints which version built the book, e.g.
-`Book created by Version: 5.1`. If that does not match the engine you are
+`Book created by Version: 5.2`. If that does not match the engine you are
 running, it also prints a warning; the book still loads, but books created by
 versions before 4.0 are not compatible.
 
@@ -246,7 +249,7 @@ book moves:  e4(1.001000) d4(1.000716) Nf3(1.000192) c4(1.000146) ...
 book create <path-to-file.pgn>
 ```
 
-> **Windows only in 5.1.** Book creation does not currently work on the Linux
+> **Windows only in 5.2.** Book creation does not currently work on the Linux
 > build, which is why the Linux archive ships without a book. A book built on
 > Windows cannot be copied over to fix it — see the portability note above. This
 > is a known bug and is not fixed in this release.
@@ -307,7 +310,8 @@ a command with parameters prints its usage when given none.
 - Book learning is off under UCI, by design.
 - `bench` and `epdtest` do not consult tablebases; use `egtbprobe` to check
   tablebase configuration.
-- Requires POPCNT; there is no build for older or 32-bit processors.
+- Requires BMI2 (see [Requirements](#requirements)); there is no build for older
+  or 32-bit processors.
 
 ---
 
