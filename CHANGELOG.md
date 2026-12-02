@@ -2,6 +2,64 @@
 
 All notable changes to released versions of Dorky.
 
+## 5.3
+
+**About +95 Elo stronger than 5.2** in self-play — measured directly on the 5.3
+engine against tagged `v5.2` over 1,716 games at 2'+1", 12'+8" and 40 moves in 4
+minutes, one core, matched UCI, `UHO_4060_v4.epd` openings, 256 MB hash / 64 MB
+pawn hash. The first Dorky to beat Crafty: +50 Elo against Crafty 25.6 over 1,283
+games at 1'+0.6", and +77 over 263 games at 2'+1".
+
+### Added
+
+- **Internal iterative reduction** — a position with no stored best move is
+  searched one ply shallower — together with a transposition-table change that
+  keeps a stored best move it would otherwise lose. The largest single gain in
+  this release.
+- **A new late-move-reduction scheme**, reducing by history, by whether the
+  position is on the principal variation, and by how many of a node's moves have
+  already caused a cutoff.
+- **More time when the score is falling** — up to 1.73× the normal budget for a
+  move whose score has dropped.
+
+### Changed
+
+- **King safety and king tropism weigh 1.5× as much.**
+- **Space is scored again**, for the first time since 2018.
+- **Reverse futility pruning is depth-scaled**, with a smaller margin when the
+  position is improving, in place of a flat margin per ply.
+- The singular-extension margin, and how principal-variation entries in the
+  transposition table are kept, were reworked; neither costs strength.
+- The fixed 2×/4×/8× time extensions on a root fail-low are replaced by the
+  falling-score budget above.
+
+### Fixed
+
+- **The root search re-searched only the first move after a fail-low.** Every
+  release since the first could report, and play, a move it had never compared
+  against the others — 27% of fail-low iterations reported the wrong move.
+- Futility pruning subtracted a ply twice when estimating reduced depth, and two
+  history-update margins mixed internal units with centipawns.
+- Helper threads in the parallel search now record history against the move they
+  actually searched.
+
+### Known limitations
+
+- `Dorky.ini` still has no comment syntax — a `#` or `;` does not disable a line.
+  Delete the line instead.
+- **The Linux archive ships no opening book, and `book create` does not work on
+  the Linux build.** A `book.bin` is not portable between the two platforms. Linux
+  users can use their GUI's book instead.
+- **6-man endings with 5-man tables convert slowly** — outside the tables'
+  coverage the engine can prefer a slower winning plan.
+- **Some mates that begin with a queen sacrifice are found late**, because checks
+  that lose material at once are pruned at shallow depth.
+- **At repeating time controls** some time still reaches each control unspent; it
+  carries into the next session.
+- The Linux build requires glibc 2.38 or newer.
+- Book learning is disabled under UCI, because the protocol never reports a
+  game result.
+
 ## 5.2
 
 **About +150 Elo stronger than 5.1** in self-play — measured directly on the 5.2
